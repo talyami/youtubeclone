@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 
 async function searchYouTube(q: string, pageToken?: string) {
   const params = new URLSearchParams({ q })
@@ -13,8 +14,16 @@ async function searchYouTube(q: string, pageToken?: string) {
 }
 
 export default function SearchPage() {
+  const params = useSearchParams()
   const [query, setQuery] = useState("")
   const [submitted, setSubmitted] = useState("")
+  useEffect(() => {
+    const q = params.get("q")?.trim() ?? ""
+    if (q) {
+      setQuery(q)
+      setSubmitted(q)
+    }
+  }, [params])
   const { data, isFetching, error } = useQuery({
     queryKey: ["search", submitted],
     queryFn: () => searchYouTube(submitted),

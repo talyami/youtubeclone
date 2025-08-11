@@ -5,9 +5,10 @@ import { authOptions } from "@/lib/auth"
 
 export async function GET() {
   const session = await getServerSession(authOptions)
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const userId = (session as any)?.user?.id as string | undefined
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const items = await prisma.watchHistory.findMany({
-    where: { userId: session.user.id },
+    where: { userId },
     orderBy: { watchedAt: "desc" },
     take: 100,
   })
@@ -16,14 +17,15 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const userId = (session as any)?.user?.id as string | undefined
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const body = await req.json().catch(() => ({}))
   const { videoId, title, channelId, positionSeconds } = body || {}
   if (!videoId) return NextResponse.json({ error: "Missing videoId" }, { status: 400 })
   const up = await prisma.watchHistory.upsert({
-    where: { userId_videoId: { userId: session.user.id, videoId } },
+    where: { userId_videoId: { userId, videoId } },
     create: {
-      userId: session.user.id,
+      userId,
       videoId,
       title: title ?? "",
       channelId: channelId ?? "",
