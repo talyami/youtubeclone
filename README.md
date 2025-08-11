@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+YouTube-like POC with Custom Overlay Controls
 
-## Getting Started
+Overview
+This is a Next.js 14 POC that mimics YouTube UX but with a custom top overlay control bar on tap/click. It uses:
+- Next.js App Router + TypeScript + Tailwind
+- NextAuth (Google) for sign-in
+- Prisma ORM with Postgres (Neon recommended)
+- YouTube Data API v3 for search/metadata
+- YouTube IFrame Player API for playback (native controls hidden)
 
-First, run the development server:
+Key Features
+- Google sign-in (NextAuth)
+- Search page powered by server route calling YouTube Data API
+- Watch page with custom top overlay controls (Mini-player placeholder, Autoplay toggle, CC toggle, Speed menu, Quality menu, Settings)
+- Related videos and Comments (read-only)
+- Watch history and user preferences persisted per account
+- Home: Continue Watching section
+- Library: History list
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Local Development
+1) Install deps
+   pnpm i
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2) Configure env
+   cp .env.local.example .env.local
+   Fill:
+   - DATABASE_URL
+   - NEXTAUTH_SECRET
+   - GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET
+   - YOUTUBE_API_KEY
+   - NEXTAUTH_URL=http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3) DB migrate
+   pnpm prisma migrate dev
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4) Run
+   pnpm dev
+   Visit http://localhost:3000
 
-## Learn More
+Environment Variables
+- DATABASE_URL: Postgres connection string (Neon recommended)
+- NEXTAUTH_SECRET: random string for NextAuth
+- GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET: OAuth web client
+- YOUTUBE_API_KEY: server-side API key (never exposed to client)
+- NEXTAUTH_URL: base URL (only needed locally)
 
-To learn more about Next.js, take a look at the following resources:
+Server Routes (avoid exposing YouTube key)
+- /api/youtube/search?q=&pageToken=
+- /api/youtube/videos?id=
+- /api/youtube/related?videoId=&pageToken=
+- /api/youtube/comments?videoId=&pageToken=
+- /api/user/preferences [GET/POST]
+- /api/user/history [GET/POST]
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Deploy on Vercel
+1) Import the GitHub repo into Vercel.
+2) Set env vars for Production and Preview:
+   - DATABASE_URL = your Neon URL
+   - NEXTAUTH_SECRET
+   - GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET
+   - YOUTUBE_API_KEY
+3) In Google Cloud Console add OAuth redirect:
+   https://YOUR-VERCEL-DOMAIN/api/auth/callback/google
+4) Deploy. Optionally run migrations with:
+   pnpm prisma:migrate:deploy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Notes and Limitations
+- We do not alter ads or YouTube branding and do not rehost content.
+- Quality/Speed options depend on IFrame API availability per video.
+- Comments are read-only; likes/subscriptions write are out of scope for POC.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Attribution
+Requested by Tariq (@talyami). Assisted by Devin.
